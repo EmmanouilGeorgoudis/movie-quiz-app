@@ -4,8 +4,10 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import org.bson.Document;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 
 
 public class MongoDBAtlasDownload {
@@ -16,9 +18,26 @@ public class MongoDBAtlasDownload {
 
     public MongoDBAtlasDownload(int yearToSearch) {
 
-        String uri = System.getenv("MONGO_URI");
+        Properties props = new Properties();
 
-        try (MongoClient mongoClient = MongoClients.create(uri)) {
+        try (InputStream input = getClass()
+                .getClassLoader()
+                .getResourceAsStream("application.properties")) {
+
+            props.load(input);
+
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to load properties", e);
+        }
+
+        String connectionString = props.getProperty("mongo.uri");
+
+        if (connectionString == null || connectionString.isEmpty()) {
+            throw new RuntimeException("Mongo URI not set in application.properties");
+        }
+
+
+        try (MongoClient mongoClient = MongoClients.create(connectionString)) {
             MongoDatabase database = mongoClient.getDatabase("sample_mflix");
             MongoCollection<Document> moviesCollection = database.getCollection("movies");
 
@@ -40,7 +59,6 @@ public class MongoDBAtlasDownload {
         } catch (Exception e) {
             e.printStackTrace();
         }
-
 
     }
 
